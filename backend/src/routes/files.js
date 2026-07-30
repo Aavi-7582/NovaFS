@@ -12,4 +12,8 @@ router.patch("/:id/rename", authMiddleware, verifyFileAccess("edit"), fileCtrl.r
 router.delete("/:id", authMiddleware, verifyFileAccess("delete"), fileCtrl.permanentDeleteFile);
 router.get("/download/:id", authMiddleware, verifyFileAccess("view"), fileCtrl.downloadFile);
 
+// Manual recovery endpoint for Module 2
+router.post("/recover", authMiddleware, fileCtrl.triggerRecovery);
+
+
 export default router;

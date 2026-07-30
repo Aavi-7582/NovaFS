@@ -1,8 +1,8 @@
 import File from "../models/File.js";
 import Folder from "../models/Folder.js";
 import crypto from "crypto";
-import fs from "fs";
-import path from "path";
+import StorageManager from "../services/StorageManager.js";
+import RecoveryService from "../services/RecoveryService.js";
 import { logActivity } from "../utils/logger.js";
 
 export const searchFilesAndFolders = async (req, res) => {
@@ -101,9 +101,8 @@ export const permanentDeleteFile = async (req, res) => {
       if (!file) return res.status(404).json({ error: "File not found." });
     }
 
-    if (fs.existsSync(file.storagePath)) {
-      fs.unlinkSync(file.storagePath);
-    }
+    StorageManager.deleteFile(file.storagePath, file.replicaPath);
+
 
     await File.deleteOne({ _id: file._id });
 
@@ -151,18 +150,35 @@ export const downloadFile = async (req, res) => {
       return res.status(404).json({ error: "File not found." });
     }
 
-    if (!fs.existsSync(file.storagePath)) {
-      return res.status(404).json({ error: "Physical file missing from storage." });
+    let fileReadStream;
+    try {
+      fileReadStream = await StorageManager.getValidFileStream(
+        file.storagePath,
+        file.replicaPath,
+        file.checksum
+      );
+    } catch (integrityErr) {
+      return res.status(500).json({ error: integrityErr.message });
     }
 
     res.setHeader("Content-Disposition", `attachment; filename="${file.name}"`);
     res.setHeader("Content-Type", file.mimeType || "application/octet-stream");
 
-    const fileReadStream = fs.createReadStream(file.storagePath);
     fileReadStream.pipe(res);
 
+
   } catch (err) {
-    console.error("Download error:", err.message);
+    const logger = (await import('../utils/pinoLogger.js')).default;
+    logger.error({ event: 'file.download_error', err: err.message }, 'Download error');
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const triggerRecovery = async (req, res) => {
+  try {
+    const stats = await RecoveryService.runRecovery();
+    res.json({ message: "Recovery completed successfully.", stats });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 };

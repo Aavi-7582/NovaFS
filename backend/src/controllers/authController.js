@@ -54,7 +54,8 @@ const register = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Registration Error:", error);
+    const logger = (await import('../utils/pinoLogger.js')).default;
+    logger.error({ event: 'auth.register_error', err: error.message }, 'Registration Error');
     return res.status(500).json({ message: "Internal Server Error" });
   }
 };
@@ -102,7 +103,8 @@ const login = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Login Error:", error);
+    const logger = (await import('../utils/pinoLogger.js')).default;
+    logger.error({ event: 'auth.login_error', err: error.message }, 'Login Error');
     return res.status(500).json({ message: "Internal Server Error" });
   }
 };
@@ -132,7 +134,8 @@ const refresh = async (req, res) => {
     });
 
   } catch (error) {
-    console.error("Refresh Token Error:", error);
+    const logger = (await import('../utils/pinoLogger.js')).default;
+    logger.error({ event: 'auth.refresh_error', err: error.message }, 'Refresh Token Error');
     return res.status(403).json({ message: "Invalid or expired refresh token" });
   }
 };
@@ -159,7 +162,8 @@ const logout = async (req, res) => {
     return res.status(200).json({ message: "Logged out successfully" });
 
   } catch (error) {
-    console.error("Logout Error:", error);
+    const logger = (await import('../utils/pinoLogger.js')).default;
+    logger.error({ event: 'auth.logout_error', err: error.message }, 'Logout Error');
     return res.status(500).json({ message: "Internal Server Error" });
   }
 };
@@ -175,7 +179,8 @@ const getProfile = async (req, res) => {
 
     return res.status(200).json({ user });
   } catch (error) {
-    console.error("Get Profile Error:", error);
+    const logger = (await import('../utils/pinoLogger.js')).default;
+    logger.error({ event: 'auth.get_profile_error', err: error.message }, 'Get Profile Error');
     return res.status(500).json({ message: "Internal Server Error" });
   }
 };

@@ -15,7 +15,8 @@ export const getLogs = async (req, res) => {
       
     res.json(logs);
   } catch (error) {
-    console.error("Error fetching activity logs:", error);
+    const logger = (await import('../utils/pinoLogger.js')).default;
+    logger.error({ event: 'activitylogs.fetch_error', err: error.message }, 'Error fetching activity logs');
     res.status(500).json({ error: "Failed to fetch activity logs." });
   }
 };

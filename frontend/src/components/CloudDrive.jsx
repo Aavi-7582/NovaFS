@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useContext } from 'react';
 import ShareDialog from './ShareDialog';
 import ActivityLog from './ActivityLog';
+import Dashboard from './Dashboard';
 import { AuthContext } from '../context/AuthContext';
 
 const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:5000";
@@ -104,6 +105,7 @@ export default function CloudDrive() {
   const { accessToken, user, logout } = useContext(AuthContext);
 
   const [currentFolderId, setCurrentFolderId] = useState("root");
+  const [viewMode, setViewMode] = useState("drive");
   const [explorerFolders, setExplorerFolders] = useState([]);
   const [explorerFiles, setExplorerFiles] = useState([]);
   const [breadcrumbTrack, setBreadcrumbTrack] = useState([]);
@@ -360,10 +362,22 @@ export default function CloudDrive() {
             <h2 style={{ margin: 0, color: 'var(--text-main)', fontSize: '26px', fontWeight: '700' }}>☁️ Cloud Workspace</h2>
             <span style={{ fontSize: '14px', color: 'var(--text-muted)' }}>Active Tenant: <strong style={{ color: 'var(--primary)' }}>{user?.email}</strong></span>
           </div>
-          <button onClick={logout} className="btn btn-outline" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>Disconnect</button>
+          <div style={{ display: 'flex', gap: '12px' }}>
+            <button 
+              onClick={() => setViewMode(viewMode === "drive" ? "monitoring" : "drive")} 
+              className="btn btn-primary"
+            >
+              {viewMode === "drive" ? "📊 System Health" : "📁 Return to Drive"}
+            </button>
+            <button onClick={logout} className="btn btn-outline" style={{ color: 'var(--danger)', borderColor: 'var(--danger)' }}>Disconnect</button>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '12px 20px', borderRadius: '12px', marginBottom: '24px', fontSize: '15px' }}>
+        {viewMode === "monitoring" ? (
+          <Dashboard tokenRef={accessToken} />
+        ) : (
+          <>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#F8FAFC', padding: '12px 20px', borderRadius: '12px', marginBottom: '24px', fontSize: '15px' }}>
           <span
             onClick={() => setCurrentFolderId("root")}
             style={{ cursor: 'pointer', color: currentFolderId === "root" ? 'var(--text-main)' : 'var(--info)', fontWeight: currentFolderId === "root" ? '700' : '500' }}
@@ -431,60 +445,65 @@ export default function CloudDrive() {
           </div>
         )}
 
-        <div style={{ marginTop: '30px' }}>
-          <h4 style={{ margin: '0 0 16px 0', color: 'var(--text-main)', fontSize: '20px', textAlign: 'left', borderBottom: '2px solid #E2E8F0', paddingBottom: '12px' }}>
-            📁 Directory Listings
-          </h4>
+            {/* Directory Listings */}
+            <div style={{ marginTop: '30px' }}>
+              <h4 style={{ margin: '0 0 16px 0', color: 'var(--text-main)', fontSize: '20px', textAlign: 'left', borderBottom: '2px solid #E2E8F0', paddingBottom: '12px' }}>
+                📁 Directory Listings
+              </h4>
 
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {explorerFolders.length === 0 && explorerFiles.length === 0 && (
-              <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px 0', background: '#F8FAFC', borderRadius: '12px', fontSize: '15px', fontWeight: '500' }}>
-                This folder directory is completely empty.
-              </p>
-            )}
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {explorerFolders.length === 0 && explorerFiles.length === 0 && (
+                  <p style={{ textAlign: 'center', color: 'var(--text-muted)', padding: '40px 0', background: '#F8FAFC', borderRadius: '12px', fontSize: '15px', fontWeight: '500' }}>
+                    This folder directory is completely empty.
+                  </p>
+                )}
 
-            {explorerFolders.map((f) => (
-              <div key={f._id} className="folder-item animate-fade-in">
-                <span
-                  onClick={() => setCurrentFolderId(f._id)}
-                  style={{ cursor: 'pointer', color: 'var(--text-main)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px' }}
-                >
-                  <span style={{ fontSize: '20px' }}>📁</span> {f.name}
-                </span>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <button onClick={() => handleRenameFolder(f._id, f.name)} className="btn btn-outline btn-sm">✏️ Rename</button>
-                  <button onClick={() => triggerDeleteFolder(f._id)} className="btn btn-danger btn-sm">❌ Delete</button>
-                </div>
+                {explorerFolders.map((f) => (
+                  <div key={f._id} className="folder-item animate-fade-in">
+                    <span
+                      onClick={() => setCurrentFolderId(f._id)}
+                      style={{ cursor: 'pointer', color: 'var(--text-main)', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px' }}
+                    >
+                      <span style={{ fontSize: '20px' }}>📁</span> {f.name}
+                    </span>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <button onClick={() => handleRenameFolder(f._id, f.name)} className="btn btn-outline btn-sm">✏️ Rename</button>
+                      <button onClick={() => triggerDeleteFolder(f._id)} className="btn btn-danger btn-sm">❌ Delete</button>
+                    </div>
+                  </div>
+                ))}
+
+                {explorerFiles.map((fileItem) => (
+                  <div key={fileItem._id} className="file-item animate-fade-in">
+                    <span style={{ color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px', fontWeight: '500' }}>
+                      <span style={{ fontSize: '20px' }}>📄</span> {fileItem.name}
+                      <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 'normal' }}>({Math.round(fileItem.size / 1024)} KB)</span>
+                    </span>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <button
+                        onClick={() => setFileForSharingModal(fileItem)}
+                        className="btn btn-info btn-sm"
+                      >
+                        🔗 Share
+                      </button>
+                      <button onClick={() => handleRenameFile(fileItem._id, fileItem.name)} className="btn btn-outline btn-sm">✏️ Rename</button>
+                      <button onClick={() => handleDeleteFile(fileItem._id)} className="btn btn-danger btn-sm">❌ Delete</button>
+                      <span className="badge badge-success">Stored</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+          </>
+        )}
+      </div>
 
-            {explorerFiles.map((fileItem) => (
-              <div key={fileItem._id} className="file-item animate-fade-in">
-                <span style={{ color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '10px', fontSize: '16px', fontWeight: '500' }}>
-                  <span style={{ fontSize: '20px' }}>📄</span> {fileItem.name}
-                  <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 'normal' }}>({Math.round(fileItem.size / 1024)} KB)</span>
-                </span>
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                  <button
-                    onClick={() => setFileForSharingModal(fileItem)}
-                    className="btn btn-info btn-sm"
-                  >
-                    🔗 Share
-                  </button>
-                  <button onClick={() => handleRenameFile(fileItem._id, fileItem.name)} className="btn btn-outline btn-sm">✏️ Rename</button>
-                  <button onClick={() => handleDeleteFile(fileItem._id)} className="btn btn-danger btn-sm">❌ Delete</button>
-                  <span className="badge badge-success">Stored</span>
-                </div>
-              </div>
-            ))}
-          </div>
+      {viewMode === "drive" && (
+        <div className="glass-panel" style={{ padding: '30px' }}>
+          <SharedWithMe tokenRef={accessToken} />
+          <ActivityLog tokenRef={accessToken} />
         </div>
-
-      </div>
-      <div className="glass-panel" style={{ padding: '30px' }}>
-        <SharedWithMe tokenRef={accessToken} />
-        <ActivityLog tokenRef={accessToken} />
-      </div>
+      )}
 
       {fileForSharingModal && (
         <ShareDialog

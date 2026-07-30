@@ -9,6 +9,7 @@ export const logActivity = async (userId, action, details = "") => {
       details,
     });
   } catch (error) {
-    console.error("Failed to log activity:", error);
+    const pino = (await import('./pinoLogger.js')).default;
+    pino.error({ event: 'activitylog.create_failed', err: error.message }, 'Failed to log activity');
   }
 };

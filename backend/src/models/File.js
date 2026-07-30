@@ -17,6 +17,13 @@ const fileSchema = new mongoose.Schema(
       default: null,
     },
     storagePath: { type: String, required: true },
+    replicaPath: { type: String, default: null },
+    checksum: { type: String, default: null },
+    reliabilityStatus: {
+      type: String,
+      enum: ["healthy", "degraded", "corrupted"],
+      default: "healthy",
+    },
     uploadStatus: {
       type: String,
       enum: ["pending", "uploading", "completed"],

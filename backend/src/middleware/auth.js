@@ -15,7 +15,8 @@ const authMiddleware = async (req, res, next) => {
     next();
 
   } catch (error) {
-    console.error("Auth Middleware Error:", error);
+    const logger = (await import('../utils/pinoLogger.js')).default;
+    logger.error({ event: 'auth.middleware_error', err: error.message }, 'Auth Middleware Error');
     
     // Catch expired token specifically to let frontend know it needs to refresh
     if (error.name === "TokenExpiredError") {
